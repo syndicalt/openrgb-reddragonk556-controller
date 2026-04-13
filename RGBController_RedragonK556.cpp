@@ -68,6 +68,7 @@ RGBController_RedragonK556::RGBController_RedragonK556(RedragonK556Controller* c
     Static.colors_max               = 1;
     Static.color_mode               = MODE_COLORS_MODE_SPECIFIC;
     Static.colors.resize(1);
+    Static.colors[0]                = ToRGBColor(0xFF, 0x00, 0x00);
     modes.push_back(Static);
 
     mode Breathing;
@@ -84,6 +85,7 @@ RGBController_RedragonK556::RGBController_RedragonK556(RedragonK556Controller* c
     Breathing.colors_max            = 1;
     Breathing.color_mode            = MODE_COLORS_MODE_SPECIFIC;
     Breathing.colors.resize(1);
+    Breathing.colors[0]             = ToRGBColor(0xFF, 0x00, 0x00);
     modes.push_back(Breathing);
 
     mode ColorWave;
@@ -101,6 +103,7 @@ RGBController_RedragonK556::RGBController_RedragonK556(RedragonK556Controller* c
     ColorWave.colors_max            = 1;
     ColorWave.color_mode            = MODE_COLORS_MODE_SPECIFIC;
     ColorWave.colors.resize(1);
+    ColorWave.colors[0]             = ToRGBColor(0xFF, 0x00, 0x00);
     modes.push_back(ColorWave);
 
     mode SpectrumCycle;
@@ -130,6 +133,7 @@ RGBController_RedragonK556::RGBController_RedragonK556(RedragonK556Controller* c
     ReactiveRipple.colors_max       = 1;
     ReactiveRipple.color_mode       = MODE_COLORS_MODE_SPECIFIC;
     ReactiveRipple.colors.resize(1);
+    ReactiveRipple.colors[0]        = ToRGBColor(0xFF, 0x00, 0x00);
     modes.push_back(ReactiveRipple);
 
     mode ReactiveLine;
@@ -146,6 +150,7 @@ RGBController_RedragonK556::RGBController_RedragonK556(RedragonK556Controller* c
     ReactiveLine.colors_max         = 1;
     ReactiveLine.color_mode         = MODE_COLORS_MODE_SPECIFIC;
     ReactiveLine.colors.resize(1);
+    ReactiveLine.colors[0]          = ToRGBColor(0xFF, 0x00, 0x00);
     modes.push_back(ReactiveLine);
 
     mode Starlight;
@@ -162,6 +167,7 @@ RGBController_RedragonK556::RGBController_RedragonK556(RedragonK556Controller* c
     Starlight.colors_max            = 1;
     Starlight.color_mode            = MODE_COLORS_MODE_SPECIFIC;
     Starlight.colors.resize(1);
+    Starlight.colors[0]             = ToRGBColor(0xFF, 0x00, 0x00);
     modes.push_back(Starlight);
 
     mode RainbowVertical;
@@ -192,6 +198,7 @@ RGBController_RedragonK556::RGBController_RedragonK556(RedragonK556Controller* c
     Hurricane.colors_max            = 1;
     Hurricane.color_mode            = MODE_COLORS_MODE_SPECIFIC;
     Hurricane.colors.resize(1);
+    Hurricane.colors[0]             = ToRGBColor(0xFF, 0x00, 0x00);
     modes.push_back(Hurricane);
 
     mode Accumulate;
@@ -208,6 +215,7 @@ RGBController_RedragonK556::RGBController_RedragonK556(RedragonK556Controller* c
     Accumulate.colors_max           = 1;
     Accumulate.color_mode           = MODE_COLORS_MODE_SPECIFIC;
     Accumulate.colors.resize(1);
+    Accumulate.colors[0]            = ToRGBColor(0xFF, 0x00, 0x00);
     modes.push_back(Accumulate);
 
     mode StarlightSlow;
@@ -224,6 +232,7 @@ RGBController_RedragonK556::RGBController_RedragonK556(RedragonK556Controller* c
     StarlightSlow.colors_max        = 1;
     StarlightSlow.color_mode        = MODE_COLORS_MODE_SPECIFIC;
     StarlightSlow.colors.resize(1);
+    StarlightSlow.colors[0]         = ToRGBColor(0xFF, 0x00, 0x00);
     modes.push_back(StarlightSlow);
 
     mode Visor;
@@ -240,6 +249,7 @@ RGBController_RedragonK556::RGBController_RedragonK556(RedragonK556Controller* c
     Visor.colors_max                = 1;
     Visor.color_mode                = MODE_COLORS_MODE_SPECIFIC;
     Visor.colors.resize(1);
+    Visor.colors[0]                 = ToRGBColor(0xFF, 0x00, 0x00);
     modes.push_back(Visor);
 
     mode RainbowCircle;
@@ -309,6 +319,21 @@ void RGBController_RedragonK556::ResizeZone(int /*zone*/, int /*new_size*/)
 
 void RGBController_RedragonK556::DeviceUpdateLEDs()
 {
+    /*---------------------------------------------------------*\
+    | Only send color data in Custom mode. Sending color data   |
+    | in other modes resets the keyboard to Custom mode,        |
+    | breaking animations.                                      |
+    \*---------------------------------------------------------*/
+    if(modes[active_mode].value != K556_MODE_CUSTOM)
+    {
+        /*---------------------------------------------------------*\
+        | For non-custom modes, re-send the mode command so that    |
+        | mode-specific color changes get applied to the keyboard   |
+        \*---------------------------------------------------------*/
+        DeviceUpdateMode();
+        return;
+    }
+
     unsigned char color_data[7 * 0x36];
 
     for(int led_idx = 0; led_idx < 126; led_idx++)
@@ -351,6 +376,8 @@ void RGBController_RedragonK556::DeviceUpdateMode()
     \*---------------------------------------------------------*/
     unsigned char hw_speed = K556_SPEED_SLOWEST - modes[active_mode].speed;
 
+    controller->SendKeyboardBegin();
+
     controller->SendKeyboardModeEx
             (
             modes[active_mode].value,
@@ -362,4 +389,6 @@ void RGBController_RedragonK556::DeviceUpdateMode()
             grn,
             blu
             );
+
+    controller->SendKeyboardEnd();
 }
